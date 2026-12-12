@@ -1,7 +1,7 @@
 {
   "name": "color-vca",
   "private": true,
-  "version": "0.2.2",
+  "version": "0.2.3",
   "type": "module",
   "description": "Color VCA: VCA con color para LUNA",
   "scripts": {
