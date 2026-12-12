@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Color VCA</title>
+  <style>
+    :root { color-scheme: dark; --ambar: #F2A93B; --fondo: #17130F; --panel: #221C16; --borde: #3A3027; --texto: #F3EADF; --gris: #A8998A; --chip: #2E261F; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--fondo); color: var(--texto); font: 14px -apple-system, Helvetica, sans-serif; }
+    header { display: flex; align-items: center; gap: 14px; padding: 12px 20px 4px; }
+    header img { height: 56px; }
+    h1 { margin: 0; color: var(--ambar); font-size: 28px; }
+    .sub { color: var(--gris); font-size: 13px; }
+    #deshacer { margin-left: auto; background: none; border: 0; color: var(--gris); font: inherit; cursor: pointer; }
+    .barra { display: flex; gap: 8px; align-items: center; padding: 8px 20px; flex-wrap: wrap; }
+    input[type=text], select { font: inherit; background: var(--chip); color: var(--texto); border: 1px solid var(--borde); border-radius: 6px; padding: 7px 9px; }
+    .boton { background: var(--ambar); color: #21160A; border: 0; border-radius: 8px; padding: 8px 16px; font: 600 14px -apple-system, Helvetica, sans-serif; cursor: pointer; }
+    .boton.suave { background: var(--chip); color: var(--texto); font-weight: 400; }
+    .boton:disabled { opacity: .45; cursor: default; }
+    #estado { min-height: 20px; padding: 0 20px; color: var(--gris); font-size: 13px; }
+    #estado.error { color: #ff8a7a; }
+    #tiras { display: flex; gap: 12px; padding: 10px 20px 20px; overflow-x: auto; align-items: flex-start; }
+    #vacio { padding: 30px 20px; color: var(--gris); line-height: 1.6; }
+    .tira { width: 320px; flex: none; background: var(--panel); border: 1px solid var(--borde); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 7px; }
+    .tira .nombre { width: 100%; font-weight: 700; text-align: center; color: var(--ambar); }
+    .tira .grupo { font-size: 12px; color: var(--texto); text-align: center; }
+    .tira .miembros { font-size: 11px; color: var(--gris); text-align: center; min-height: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tira label { font-size: 11px; color: var(--gris); display: flex; flex-direction: column; gap: 3px; }
+    .tira select { width: 100%; font-size: 12px; }
+    .zona { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px 0; }
+    /* Horizontal y de izquierda (mínimo) a derecha (máximo). LUNA no respeta los sliders verticales. */
+    .fader { direction: ltr; width: 100%; height: 28px; margin: 0; accent-color: var(--ambar); }
+    .fino { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; }
+    .fino button { width: 34px; padding: 3px 0; font-size: 14px; }
+    .escala { display: flex; justify-content: space-between; width: 100%; font-size: 10px; color: var(--gris); }
+    .valor { font: 600 15px Menlo, monospace; color: var(--ambar); min-height: 18px; }
+    .aviso { font-size: 11px; color: #ff8a7a; min-height: 13px; text-align: center; }
+    .botones { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    .botones .boton { padding: 6px 4px; font-size: 12px; }
+    .botones .borrar { grid-column: 1 / -1; background: none; color: var(--gris); }
+    .idiomas { margin-left: auto; display: flex; gap: 2px; }
+    .idiomas button { padding: 4px 8px; font-size: 11px; opacity: .55; }
+    .idiomas button.on { opacity: 1; font-weight: 700; }
+    .botones .borrar.peligro { color: #ff6b6b; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <header>
+    <img src="img/icono.png" alt="">
+    <div>
+      <h1>Color VCA</h1>
+      <div class="sub" data-t="sub"></div>
+    </div>
+    <div class="idiomas"><button data-idioma="es">ES</button><button data-idioma="en">EN</button></div>
+    <button id="deshacer" data-t="deshacer" data-tt="deshacerT"></button>
+  </header>
+
+  <div class="barra">
+    <input id="nombre" type="text" data-tp="nombreVca">
+    <button id="nuevo" class="boton" disabled data-t="nuevo"></button>
+    <select id="grupos" disabled></select>
+  </div>
+  <div id="estado" data-t="conectando"></div>
+
+  <div id="vacio" data-th="vacio"></div>
+  <div id="tiras"></div>
+
+  <template id="plantilla">
+    <div class="tira">
+      <input class="nombre" type="text">
+      <div class="grupo"></div>
+      <div class="miembros"></div>
+      <label><span data-t="plugin"></span> <select class="plugin"></select></label>
+      <label><span data-t="param"></span> <select class="param"></select></label>
+      <div class="zona">
+        <input class="fader" type="range" min="0" max="10000" step="1" value="5000" data-tt="fino">
+        <div class="escala"><span data-t="min"></span><span data-t="max"></span></div>
+        <div class="fino">
+          <button class="boton suave menos" data-tt="menosT">−</button>
+          <div class="valor">—</div>
+          <button class="boton suave mas" data-tt="masT">+</button>
+        </div>
+      </div>
+      <div class="aviso"></div>
+      <div class="botones">
+        <button class="boton suave aplicar" data-tt="aplicarT" data-t="aplicar"></button>
+        <button class="boton suave quitar" data-tt="quitarT" data-t="quitar"></button>
+        <button class="boton borrar" data-t="borrar"></button>
+      </div>
+    </div>
+  </template>
+
+  <script src="vendor/luna.global.js"></script>
+  <script src="i18n.js"></script>
+  <script src="logic.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>
