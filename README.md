@@ -13,7 +13,7 @@ Fine control: −/+ buttons and the mouse wheel (hold Shift for finer steps). De
 
 Note: it works on an insert, so it also affects pre-fader sends. Each instance uses CPU.
 
-Install: download the `.lunaaddon` file from Releases and open it with LUNA.
+Install: download `descargas/Color-VCA-v0.2.2.lunaaddon` and open it with LUNA.
 
 ## Español
 
@@ -26,7 +26,7 @@ Control fino: botones −/+ y rueda del ratón (Mayúsculas = más fino). Para b
 
 Ojo: como actúa en el insert, también afecta a los envíos pre-fader. Cada instancia gasta CPU.
 
-Instalar: descarga el archivo `.lunaaddon` desde Releases y ábrelo con LUNA.
+Instalar: descarga `descargas/Color-VCA-v0.2.2.lunaaddon` y ábrelo con LUNA.
 
 ---
 
