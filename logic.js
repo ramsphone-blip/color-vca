@@ -18,6 +18,7 @@
 //   8. quitar(sesion, vca)            -> quita los plugins del VCA
 
 const ADD_ON_ID = 'com.ramironieto.color-vca';
+let colaGuardar = Promise.resolve();
 
 // Palabras para adivinar el parámetro bueno, de más a menos preferida.
 const PALABRAS = ['output', 'out', 'salida', 'drive', 'saturation', 'gain', 'level', 'volume', 'input'];
@@ -52,7 +53,10 @@ const AddOnLogic = {
       .map((p) => {
         const nombre = p.name.value ?? p.id;
         const sugerido = SUGERIDOS.some((s) => nombre.toLowerCase().includes(s));
-        return { id: p.id, nombre, sugerido };
+        let cats = [];
+        try { cats = (p.categories ?? []).map((c) => String(c).toLowerCase()); } catch { cats = []; }
+        const color = sugerido || cats.some((c) => /harmonic|saturat/.test(c));
+        return { id: p.id, nombre, sugerido, color };
       })
       .sort((a, b) => (b.sugerido - a.sugerido) || a.nombre.localeCompare(b.nombre));
   },
@@ -66,10 +70,21 @@ const AddOnLogic = {
     return Array.isArray(v.value) ? v.value.map((x) => ({ ...x })) : [];
   },
 
-  async guardar(sesion, lista) {
-    const almacen = sesion.storage.context(ADD_ON_ID);
-    await almacen.add('vcas', 'lista', []); // no hace nada si ya existe
-    await almacen.set('vcas', 'lista', lista);
+  // Guarda en fila (una cosa detrás de otra) y no escribe si no ha cambiado nada:
+  // LUNA espera ver un cambio y, si el valor es el mismo, se queja de que "no apareció".
+  guardar(sesion, lista) {
+    const copia = JSON.parse(JSON.stringify(lista));
+    colaGuardar = colaGuardar.catch(() => undefined).then(async () => {
+      const almacen = sesion.storage.context(ADD_ON_ID);
+      const igual = () => JSON.stringify(almacen.value('vcas', 'lista').value ?? null) === JSON.stringify(copia);
+      try { await almacen.add('vcas', 'lista', []); } catch { /* ya existía */ }
+      if (igual()) return;
+      try { await almacen.set('vcas', 'lista', copia); } catch (e) {
+        await new Promise((r) => setTimeout(r, 300));
+        if (!igual()) throw e;   // de verdad no se guardó
+      }
+    });
+    return colaGuardar;
   },
 
   nuevoVca(lista, grupoUid, nombre) {
@@ -94,7 +109,11 @@ const AddOnLogic = {
     if (!g) return [];
     await g.load();
     const uids = [...new Set(g.members.value ?? [])];
-    return uids.map((u) => sesion.tracks.byId(u) ?? sesion.buses.byId(u)).filter(Boolean);
+    const canales = uids.map((u) => sesion.tracks.byId(u) ?? sesion.buses.byId(u)).filter(Boolean);
+    // En el mismo orden que la sesión (pistas visibles y luego buses).
+    const orden = [...(sesion.visibleTracks ?? []), ...(sesion.buses?.items ?? [])].map((c) => c.id);
+    const pos = (c) => { const i = orden.indexOf(c.id); return i < 0 ? 1e9 : i; };
+    return canales.sort((a, b) => pos(a) - pos(b));
   },
 
   // El slot del VCA en un canal: el último insert. Dice si está libre, si ya es nuestro

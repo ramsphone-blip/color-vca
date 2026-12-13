@@ -21,7 +21,7 @@
     #estado.error { color: #ff8a7a; }
     #tiras { display: flex; gap: 12px; padding: 10px 20px 20px; overflow-x: auto; align-items: flex-start; }
     #vacio { padding: 30px 20px; color: var(--gris); line-height: 1.6; }
-    .tira { width: 320px; flex: none; background: var(--panel); border: 1px solid var(--borde); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 7px; }
+    .tira { width: 480px; flex: none; background: var(--panel); border: 1px solid var(--borde); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 7px; }
     .tira .nombre { width: 100%; font-weight: 700; text-align: center; color: var(--ambar); }
     .tira .grupo { font-size: 12px; color: var(--texto); text-align: center; }
     .tira .miembros { font-size: 11px; color: var(--gris); text-align: center; min-height: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -41,7 +41,76 @@
     .idiomas { margin-left: auto; display: flex; gap: 2px; }
     .idiomas button { padding: 4px 8px; font-size: 11px; opacity: .55; }
     .idiomas button.on { opacity: 1; font-weight: 700; }
+    .ver { padding: 5px 8px; font-size: 12px; }
+    .cuerpo { display: grid; grid-template-columns: 110px 1fr; gap: 12px; align-items: start; }
+    .lado { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+    .filtro { display: flex; gap: 4px; }
+    .filtro button { flex: 1; padding: 4px 4px; font-size: 11px; opacity: .6; }
+    .filtro button.on { opacity: 1; outline: 1px solid var(--ambar); }
+    .master { display: flex; flex-direction: column; align-items: center; gap: 6px; background: #120F0C; border: 1px solid var(--borde); border-radius: 8px; padding: 8px 4px; }
+    .mdb { font: 600 13px Menlo, monospace; color: var(--ambar); }
+    .metq { font-size: 10px; letter-spacing: 2px; color: var(--gris); }
+    .mms, .pms { display: flex; gap: 4px; }
+    .mms button { width: 40px; padding: 5px 0; font-weight: 700; }
+    .spill { display: flex; gap: 6px; background: var(--fondo); border: 1px solid var(--borde); border-radius: 8px; padding: 8px; overflow-x: auto; }
+    .pista { flex: none; width: 58px; display: flex; flex-direction: column; align-items: center; gap: 4px; background: var(--panel); border-radius: 6px; padding: 5px 2px; }
+    .pnombre { font-size: 10px; width: 100%; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pdb { font: 10px Menlo, monospace; color: var(--gris); min-height: 12px; }
+    .pms button { width: 24px; padding: 2px 0; font-size: 10px; font-weight: 700; }
+    .mon { background: #e0b43a !important; color: #21160A !important; }
+    .son { background: #4caf6e !important; color: #0d1f13 !important; }
+    /* Fader vertical "de verdad": ranura, marcas y capuchón con estrías */
+    .vf { position: relative; width: 34px; cursor: ns-resize; outline: none; }
+    .vf.grande { width: 92px; }
+    .vranura { position: absolute; left: 50%; top: 11px; bottom: 11px; width: 4px; margin-left: -2px; background: #050403; border-radius: 2px; box-shadow: inset 0 0 2px #000, 0 0 0 1px #2c241d; }
+    .vf.grande .vranura { top: 17px; bottom: 17px; width: 6px; margin-left: -3px; }
+    .vmarca { position: absolute; left: 4px; right: 4px; height: 1px; background: #4a3e33; }
+    .vf.grande { background: #1b1a18; border-radius: 4px; box-shadow: inset 0 0 0 1px #000, 0 1px 0 #3a332c; padding: 0; }
+    .vf.grande .vranura { background: #000; box-shadow: none; width: 4px; margin-left: -2px; top: 22px; bottom: 22px; }
+    .vf.grande .vmarca { left: 0; right: 0; height: 0; background: none; }
+    .vmarca span { position: absolute; top: -7px; width: 28px; font: 600 11px -apple-system, Helvetica, sans-serif; color: #e9e4da; }
+    .vmarca span.izq { left: 4px; text-align: center; }
+    .vmarca span.der { right: 4px; text-align: center; }
+    .vf:not(.grande) .vmarca span { display: none; }
+    .tornillo { position: absolute; left: 50%; width: 9px; height: 9px; margin-left: -4.5px; border-radius: 50%; background: radial-gradient(#a0835a, #5c4a30); box-shadow: inset 0 0 0 1px #2a2218; }
+    .tornillo::after { content: ''; position: absolute; left: 1px; right: 1px; top: 4px; height: 1px; background: #2a2218; transform: rotate(-30deg); }
+    .tornillo.arriba { top: 5px; } .tornillo.abajo { bottom: 5px; }
+    .vcap { position: absolute; left: 50%; width: 26px; height: 22px; margin-left: -13px; border-radius: 3px;
+      background: linear-gradient(#cfcfcf, #8d8d8d 45%, #5f5f5f 50%, #9a9a9a 55%, #d6d6d6);
+      box-shadow: 0 2px 4px #000a, inset 0 1px 0 #fff8; }
+    .vf.grande .vcap { width: 40px; height: 34px; margin-left: -20px; border-radius: 3px; z-index: 2;
+      background: repeating-linear-gradient(#f3eedd 0 3px, #cfc8b2 3px 4px), #eee8d4;
+      box-shadow: 0 3px 5px #000c, inset 0 1px 0 #fff, inset 0 -2px 0 #b9b19a; }
+    .vf:focus-visible .vcap { outline: 2px solid var(--ambar); }
     .botones .borrar.peligro { color: #ff6b6b; font-weight: 600; }
+    /* Panel bajo el Timeline (editor) o ventana baja: todo en horizontal y compacto. */
+    @media (max-height: 460px) {
+      header { padding: 4px 12px; gap: 8px; } header img { width: 22px; height: 22px; } header h1 { font-size: 14px; margin: 0; } .sub { display: none; }
+      .barra { padding: 3px 12px; } .barra input, .barra select, .barra .boton { padding: 4px 8px; font-size: 12px; }
+      #estado { min-height: 0; font-size: 11px; padding: 0 12px; }
+      #tiras { padding: 4px 12px 6px; gap: 8px; }
+      .tira { width: auto; display: grid; grid-template-columns: auto auto; align-items: start; gap: 4px 8px; padding: 6px 8px; }
+      .tira .cab { grid-column: 1; grid-row: 1; } .tira .nombre { padding: 3px 6px; }
+      .tira .ver { grid-column: 2; grid-row: 1; padding: 4px 10px; font-size: 12px; }
+      .tira .grupo, .tira .miembros, .tira .escala, .tira .aviso:empty { display: none; }
+      .cuerpo { grid-column: 1; grid-row: 2; grid-template-columns: 100px 250px; gap: 8px; }
+      .spill { grid-column: 2; grid-row: 2; padding: 4px; }
+      .lado { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 6px; }
+      .lado .filtro, .lado .zona, .lado .aviso, .lado .botones { grid-column: 1 / -1; }
+      .lado .boton { padding: 4px 8px; font-size: 12px; }
+      .master { padding: 4px 2px; gap: 3px; }
+      .vf.grande { height: 150px !important; }
+      .vf:not(.grande) { height: 100px !important; }
+    }
+    /* Grupo plegado: solo nombre y fader grande con M/S. */
+    .cab { display: flex; gap: 6px; align-items: center; }
+    .cab .nombre { flex: 1; min-width: 0; }
+    .plegar { padding: 4px 9px; flex: none; }
+    .tira.plegada { width: auto; display: flex; flex-direction: column; }
+    .tira.plegada .lado, .tira.plegada .ver, .tira.plegada .spill, .tira.plegada .grupo, .tira.plegada .miembros { display: none !important; }
+    .tira.plegada .cuerpo { display: block; }
+    .tira.plegada .cab { width: 100px; }
+    .tira.plegada .nombre { font-size: 12px; padding: 3px 4px; }
   </style>
 </head>
 <body>
@@ -59,6 +128,8 @@
     <input id="nombre" type="text" data-tp="nombreVca">
     <button id="nuevo" class="boton" disabled data-t="nuevo"></button>
     <select id="grupos" disabled></select>
+    <button id="plegarTodo" class="boton suave" data-t="plegarTodo"></button>
+    <button id="desplegarTodo" class="boton suave" data-t="desplegarTodo"></button>
   </div>
   <div id="estado" data-t="conectando"></div>
 
@@ -67,31 +138,40 @@
 
   <template id="plantilla">
     <div class="tira">
-      <input class="nombre" type="text">
+      <div class="cab"><input class="nombre" type="text"><button class="boton suave plegar" data-tt="plegarT"></button></div>
       <div class="grupo"></div>
       <div class="miembros"></div>
-      <label><span data-t="plugin"></span> <select class="plugin"></select></label>
-      <label><span data-t="param"></span> <select class="param"></select></label>
-      <div class="zona">
-        <input class="fader" type="range" min="0" max="10000" step="1" value="5000" data-tt="fino">
-        <div class="escala"><span data-t="min"></span><span data-t="max"></span></div>
-        <div class="fino">
-          <button class="boton suave menos" data-tt="menosT">−</button>
-          <div class="valor">—</div>
-          <button class="boton suave mas" data-tt="masT">+</button>
+      <div class="cuerpo">
+        <div class="master"></div>
+        <div class="lado">
+          <div class="filtro"><button class="boton suave fcolor" data-t="fColor"></button><button class="boton suave ftodos" data-t="fTodos"></button></div>
+          <label><span data-t="plugin"></span> <select class="plugin"></select></label>
+          <label><span data-t="param"></span> <select class="param"></select></label>
+          <div class="zona">
+            <input class="fader" type="range" min="0" max="10000" step="1" value="5000" data-tt="fino">
+            <div class="escala"><span data-t="min"></span><span data-t="max"></span></div>
+            <div class="fino">
+              <button class="boton suave menos" data-tt="menosT">−</button>
+              <div class="valor">—</div>
+              <button class="boton suave mas" data-tt="masT">+</button>
+            </div>
+          </div>
+          <div class="aviso"></div>
+          <div class="botones">
+            <button class="boton suave aplicar" data-tt="aplicarT" data-t="aplicar"></button>
+            <button class="boton suave quitar" data-tt="quitarT" data-t="quitar"></button>
+            <button class="boton borrar" data-t="borrar"></button>
+          </div>
         </div>
       </div>
-      <div class="aviso"></div>
-      <div class="botones">
-        <button class="boton suave aplicar" data-tt="aplicarT" data-t="aplicar"></button>
-        <button class="boton suave quitar" data-tt="quitarT" data-t="quitar"></button>
-        <button class="boton borrar" data-t="borrar"></button>
-      </div>
+      <button class="boton suave ver"></button>
+      <div class="spill" hidden></div>
     </div>
   </template>
 
   <script src="vendor/luna.global.js"></script>
   <script src="i18n.js"></script>
+  <script src="faders.js"></script>
   <script src="logic.js"></script>
   <script src="main.js"></script>
 </body>

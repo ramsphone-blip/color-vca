@@ -2,7 +2,7 @@
     "package_name": "Color VCA",
     "id": "com.ramironieto.color-vca",
     "title": "Color VCA",
-    "version": "0.2.3",
+    "version": "0.5.2",
     "categories": [
         "Mixing & Mastering"
     ],
@@ -19,5 +19,10 @@
     "width": 900,
     "height": 600,
     "manufacturer": "Ramiro Nieto",
-    "description": "VCA for LUNA: one fader rides the gain (and color) of a group through the plugin you pick on each track's last insert. English / Español."
+    "description": "VCA for LUNA: one fader rides the gain (and color) of a group through the plugin you pick on each track's last insert. English / Español.",
+    "targets": [
+        "window",
+        "editor",
+        "browser"
+    ]
 }

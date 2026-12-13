@@ -12,6 +12,7 @@ let vcas = [];       // la lista de VCA de esta sesión
 let plugins = [];    // tus plugins
 let arrastrando = false;
 let limpiar = [];
+const abiertos = new Set(); // VCA con el spill abierto (sus pistas a la vista)
 const ESCALA = 10000; // pasos del fader: 10.000 = ajuste fino (antes 1.000)    // escuchas a quitar al redibujar
 
 function decir(texto, error = false) {
@@ -51,6 +52,77 @@ async function guardar() {
   try { await L.guardar(sesion, vcas); } catch (e) { decir(T('noGuardo', e.message), true); }
 }
 
+
+// ---------- Spill: las pistas del VCA, con su fader, mute y solo ----------
+// Como en Console Mixer: pulsas "Ver pistas" y salen debajo. LUNA no deja esconder pistas
+// de su propio mezclador, así que el spill vive en esta ventana.
+// Ojo: si el grupo tiene el atributo "mix" (los VCA nuevos lo tienen), LUNA mueve
+// juntos los faders del grupo, igual que en su mezclador.
+function soloDe(c) {
+  try { return c.solo ?? c.controls?.get('solo') ?? null; } catch { return null; }
+}
+function interruptor(boton, control, clase) {
+  if (!control) { boton.disabled = true; return; }
+  const pintar = () => boton.classList.toggle(clase, !!control.on);
+  pintar();
+  try { limpiar.push(control.normalized.onChange(pintar)); } catch { /* sin aviso */ }
+  boton.onclick = () => control.toggle().catch((e) => decir(e.message, true));
+}
+function spill(caja, miembros) {
+  caja.replaceChildren();
+  for (const c of miembros) {
+    const col = document.createElement('div');
+    col.className = 'pista';
+    const db = document.createElement('span'); db.className = 'pdb';
+    const ms = document.createElement('div'); ms.className = 'pms';
+    const m = document.createElement('button'); m.className = 'boton suave pm'; m.textContent = 'M'; m.title = T('muteT');
+    const so = document.createElement('button'); so.className = 'boton suave ps'; so.textContent = 'S'; so.title = T('soloT');
+    ms.append(m, so);
+    const nombre = document.createElement('span');
+    nombre.className = 'pnombre'; nombre.textContent = c.name.value ?? ''; nombre.title = nombre.textContent;
+    let faderEl;
+    try {
+      const f = faderDePista(c.gain, (e) => decir(e?.message ?? String(e), true));
+      limpiar.push(f.dispose); faderEl = f.el;
+      const verDb = () => { db.textContent = c.gain.display.value ?? ''; };
+      verDb(); limpiar.push(c.gain.display.onChange(verDb));
+    } catch { faderEl = document.createElement('div'); }
+    col.append(db, faderEl, ms, nombre);
+    caja.appendChild(col);
+    interruptor(m, c.mute, 'mon');
+    interruptor(so, soloDe(c), 'son');
+  }
+}
+
+// El fader grande del grupo, con su Mute y Solo.
+function master(q, vca, miembros) {
+  const caja = q('.master');
+  caja.replaceChildren();
+  if (!miembros.length) return;
+  const db = document.createElement('div'); db.className = 'mdb';
+  const f = faderMaster(miembros, (vca.master ?? 0) <= -1e8 ? -Infinity : (vca.master ?? 0), {
+    alSoltar: (v) => { vca.master = Number.isFinite(v) ? v : -1e9; guardar(); },
+    onError: (e) => decir(e?.message ?? String(e), true),
+    mostrar: (t) => { db.textContent = t; },
+  });
+  limpiar.push(f.dispose);
+  const ms = document.createElement('div'); ms.className = 'mms';
+  const m = document.createElement('button'); m.className = 'boton suave mm'; m.textContent = 'M'; m.title = T('muteGrupo');
+  const so = document.createElement('button'); so.className = 'boton suave msolo'; so.textContent = 'S'; so.title = T('soloGrupo');
+  ms.append(m, so);
+  const mutes = miembros.map((c) => c.mute), solos = miembros.map(soloDe);
+  const pintar = () => {
+    m.classList.toggle('mon', mutes.length > 0 && mutes.every((c) => c?.on));
+    so.classList.toggle('son', solos.some(Boolean) && solos.filter(Boolean).every((c) => c.on));
+  };
+  pintar();
+  for (const c of [...mutes, ...solos]) if (c) { try { limpiar.push(c.normalized.onChange(pintar)); } catch { /* */ } }
+  m.onclick = () => interruptorGrupo(mutes).catch((e) => decir(e.message, true));
+  so.onclick = () => interruptorGrupo(solos).catch((e) => decir(e.message, true));
+  const etiqueta = document.createElement('div'); etiqueta.className = 'metq'; etiqueta.textContent = T('grupoFader');
+  caja.append(db, f.el, ms, etiqueta);
+}
+
 // ---------- Una tira de VCA ----------
 
 async function tira(vca) {
@@ -58,19 +130,45 @@ async function tira(vca) {
   const q = (c) => t.querySelector(c);
   q('.nombre').value = vca.nombre;
   q('.nombre').onchange = () => { vca.nombre = q('.nombre').value.trim() || vca.nombre; guardar(); };
+  // Plegar: solo se ve el fader grande (más limpio para mezclar).
+  t.classList.toggle('plegada', !!vca.plegado);
+  q('.plegar').textContent = vca.plegado ? '▸' : '◂';
+  q('.plegar').title = vca.plegado ? T('desplegarT') : T('plegarT');
+  q('.plegar').onclick = () => { vca.plegado = !vca.plegado; guardar(); redibujar(); };
 
   // Grupo y miembros
   const g = sesion.groups.byId(vca.grupoUid);
   const miembros = await L.miembros(sesion, vca);
   q('.grupo').textContent = g ? `${g.name.value} · ${T('pistas', miembros.length)}` : T('grupoBorrado');
   q('.miembros').textContent = miembros.map((c) => c.name.value).join(', ');
+  // Spill
+  const ver = q('.ver'), cajaSpill = q('.spill');
+  const pintarSpill = () => {
+    const abierto = abiertos.has(vca.id);
+    ver.textContent = abierto ? T('ocultarPistas') : T('verPistas', miembros.length);
+    cajaSpill.hidden = !abierto;
+    if (abierto) spill(cajaSpill, miembros); else cajaSpill.replaceChildren();
+  };
+  ver.disabled = !miembros.length;
+  ver.onclick = () => { if (abiertos.has(vca.id)) abiertos.delete(vca.id); else abiertos.add(vca.id); redibujar(); };
+  pintarSpill();
+  master(q, vca, miembros);
   if (g) {
     const off = g.members.onChange(() => { if (!arrastrando) redibujar(); });
     limpiar.push(off);
   }
 
   // Plugin
-  opciones(q('.plugin'), [{ valor: '', texto: T('eligePlugin') }, ...plugins.map((p) => ({ valor: p.id, texto: p.sugerido ? `★ ${p.nombre}` : p.nombre }))], vca.pluginId ?? '');
+  // Filtro: "Color" (Harmonics / Saturation) o "Todos". El elegido se ve siempre.
+  const hayColor = plugins.some((p) => p.color);
+  const filtro = hayColor ? (vca.filtro ?? 'color') : 'todos';
+  q('.fcolor').disabled = !hayColor;
+  q('.fcolor').classList.toggle('on', filtro === 'color');
+  q('.ftodos').classList.toggle('on', filtro === 'todos');
+  q('.fcolor').onclick = () => { vca.filtro = 'color'; guardar(); redibujar(); };
+  q('.ftodos').onclick = () => { vca.filtro = 'todos'; guardar(); redibujar(); };
+  const visibles = plugins.filter((p) => filtro === 'todos' || p.color || p.id === vca.pluginId);
+  opciones(q('.plugin'), [{ valor: '', texto: T('eligePlugin') }, ...visibles.map((p) => ({ valor: p.id, texto: p.sugerido ? `★ ${p.nombre}` : p.nombre }))], vca.pluginId ?? '');
   q('.plugin').onchange = async () => {
     // Cambiar de plugin quita el anterior de las pistas (se puede recuperar con Deshacer).
     if (vca.pluginId && vca.pluginId !== q('.plugin').value) {
@@ -208,6 +306,9 @@ function montarPantalla() {
     b.onclick = () => { cambiarIdioma(b.dataset.idioma); traducirPagina(); marcar(); if (sesion) redibujar(); };
   });
   traducirPagina(); marcar();
+  const plegarTodos = (v) => { vcas.forEach((x) => { x.plegado = v; }); guardar(); redibujar(); };
+  $('plegarTodo').onclick = () => plegarTodos(true);
+  $('desplegarTodo').onclick = () => plegarTodos(false);
   $('nuevo').onclick = async () => {
     const nombre = $('nombre').value.trim() || `VCA ${vcas.length + 1}`;
     try {
